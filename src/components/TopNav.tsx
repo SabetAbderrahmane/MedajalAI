@@ -114,7 +114,7 @@ export default function TopNav({ theme, userName, onThemeToggle, onLogout }: Top
   };
 
   return (
-    <div className={`h-14 flex-shrink-0 flex items-center justify-between px-6 border-b backdrop-blur-sm ${c.nav} relative z-40`}>
+    <div className={`h-14 shrink-0 flex items-center justify-between px-6 border-b backdrop-blur-sm ${c.nav} relative z-40`}>
       {/* Left — Page title */}
       <div>
         <h1 className={`text-sm font-semibold ${c.title}`}>{pageTitle}</h1>

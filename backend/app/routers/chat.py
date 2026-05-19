@@ -18,7 +18,7 @@ async def chat(payload: ChatRequest, user: User = Depends(get_current_user), db:
     data = load_finance(db, user.id)
     dashboard = dashboard_payload(data)
     recs = generate_recommendations(data["transactions"], data["budgets"], data["bills"], data["bill_payments"], data["debts"])
-    forecast = generate_forecast(data["transactions"])
+    forecast = generate_forecast(data["transactions"], bills=data["bills"], debts=data["debts"])
     context = build_summarized_context(dashboard, recs, forecast)
     db.add(AIChatMessage(user_id=user.id, sender="user", message=payload.message))
     result = await chat_reply(payload.message, context)

@@ -13,3 +13,5 @@ reportlab
 pytest
 pytest-asyncio
 scikit-learn
+pandas
+joblib
