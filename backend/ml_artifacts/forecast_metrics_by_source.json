@@ -1,0 +1,92 @@
+{
+  "all_sources_combined": {
+    "rows": 63,
+    "available": true,
+    "mae": 1163.45,
+    "rmse": 1941.21,
+    "mape_percent": 38.96,
+    "wape_percent": 24.17,
+    "smape_percent": 27.03,
+    "approx_accuracy_percent": 61.04
+  },
+  "personal_finance_dataset_only": {
+    "rows": 7,
+    "available": true,
+    "mae": 1382.15,
+    "rmse": 1777.18,
+    "mape_percent": 8.57,
+    "wape_percent": 8.8,
+    "smape_percent": 8.66,
+    "approx_accuracy_percent": 91.43
+  },
+  "budgetwise_only": {
+    "rows": 6,
+    "available": true,
+    "mae": 4076.85,
+    "rmse": 4980.24,
+    "mape_percent": 131.47,
+    "wape_percent": 56.89,
+    "smape_percent": 54.49,
+    "approx_accuracy_percent": 0.0
+  },
+  "synthetic_only": {
+    "rows": 6,
+    "available": true,
+    "mae": 383.77,
+    "rmse": 507.8,
+    "mape_percent": 12.26,
+    "wape_percent": 13.16,
+    "smape_percent": 13.38,
+    "approx_accuracy_percent": 87.74
+  },
+  "public_transaction_level_datasets_only": {
+    "rows": 13,
+    "available": true,
+    "mae": 2625.86,
+    "rmse": 3626.03,
+    "mape_percent": 65.29,
+    "wape_percent": 22.32,
+    "smape_percent": 29.81,
+    "approx_accuracy_percent": 34.71
+  },
+  "excluding_personal_finance_tracker_dataset": {
+    "rows": 19,
+    "available": true,
+    "mae": 1917.83,
+    "rmse": 3012.89,
+    "mape_percent": 48.55,
+    "wape_percent": 21.38,
+    "smape_percent": 24.62,
+    "approx_accuracy_percent": 51.45
+  },
+  "excluding_budgetwise": {
+    "rows": 57,
+    "available": true,
+    "mae": 856.77,
+    "rmse": 1246.65,
+    "mape_percent": 29.23,
+    "wape_percent": 18.76,
+    "smape_percent": 24.14,
+    "approx_accuracy_percent": 70.77
+  },
+  "clean_personal_plus_synthetic": {
+    "rows": 13,
+    "available": true,
+    "mae": 921.36,
+    "rmse": 1348.95,
+    "mape_percent": 10.27,
+    "wape_percent": 9.4,
+    "smape_percent": 10.84,
+    "approx_accuracy_percent": 89.73
+  },
+  "public_clean_only": {
+    "rows": 7,
+    "available": true,
+    "mae": 1382.15,
+    "rmse": 1777.18,
+    "mape_percent": 8.57,
+    "wape_percent": 8.8,
+    "smape_percent": 8.66,
+    "approx_accuracy_percent": 91.43
+  }
+}

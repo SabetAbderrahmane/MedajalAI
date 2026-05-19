@@ -1,188 +1,50 @@
-import calendar
-import math
-from collections import defaultdict
+from __future__ import annotations
+
+import json
+from functools import lru_cache
+from pathlib import Path
 from datetime import date
-from decimal import Decimal
+
+import numpy as np
+import pandas as pd
+
+try:
+    import joblib
+except Exception:  # pragma: no cover - used only when dependency is missing.
+    joblib = None
 
 try:
     from sklearn.ensemble import RandomForestRegressor
 except Exception:  # pragma: no cover - exercised only when dependency is missing.
     RandomForestRegressor = None
 
-
-MODEL_TYPE = "calendar_aware_random_forest"
-MIN_HISTORY_PERIODS = 3
-FEATURES_USED = [
-    "month",
-    "month_sin",
-    "month_cos",
-    "day_of_week",
-    "is_weekend",
-    "is_month_start",
-    "is_month_end",
-    "category_count",
-    "dominant_category_code",
-    "dominant_category_share",
-    "previous_period_expense",
-    "rolling_3_period_average",
-    "holiday_flag",
-    "vacation_flag",
-]
+from .forecast_features import (
+    FEATURE_COLUMNS,
+    MIN_HISTORY_PERIODS,
+    add_no_leakage_features,
+    build_baselines,
+    build_monthly_from_transactions,
+    build_next_feature_vector,
+    monthly_history,
+    next_month,
+)
+from .recurring_expense_estimator import estimate_fixed_recurring_expenses
+from .variable_spending_estimator import estimate_variable_spending
 
 
-def _amount(value) -> Decimal:
-    return Decimal(str(value or 0))
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+ARTIFACT_DIR = BACKEND_DIR / "ml_artifacts"
+MODEL_PATH = ARTIFACT_DIR / "forecast_model.joblib"
+SCHEMA_PATH = ARTIFACT_DIR / "forecast_feature_schema.json"
+
+DYNAMIC_MODEL_TYPE = "calendar_aware_random_forest"
+PRETRAINED_MODEL_TYPE = "pretrained_calendar_aware_random_forest"
+HYBRID_MODEL_TYPE = "hybrid_pretrained_calendar_aware_forecast"
 
 
-def _next_month(year: int, month: int) -> tuple[int, int]:
-    if month == 12:
-        return year + 1, 1
-    return year, month + 1
-
-
-def _month_key(year: int, month: int) -> str:
-    return f"{year:04d}-{month:02d}"
-
-
-def _category_code(category: str | None) -> float:
-    if not category:
-        return 0.0
-    return (sum(ord(char) for char in category.lower()) % 1000) / 1000
-
-
-def _flag_from_text(*values: str | None, keywords: tuple[str, ...]) -> int:
-    text = " ".join(value or "" for value in values).lower()
-    return int(any(keyword in text for keyword in keywords))
-
-
-def _holiday_flag(year: int, month: int, monthly_transactions: list) -> int:
-    if month in {1, 11, 12}:
-        return 1
-    return int(any(
-        _flag_from_text(
-            getattr(tx, "category", None),
-            getattr(tx, "description", None),
-            getattr(tx, "merchant", None),
-            keywords=("holiday", "christmas", "eid", "new year", "black friday"),
-        )
-        for tx in monthly_transactions
-    ))
-
-
-def _vacation_flag(year: int, month: int, monthly_transactions: list) -> int:
-    if month in {7, 8}:
-        return 1
-    return int(any(
-        _flag_from_text(
-            getattr(tx, "category", None),
-            getattr(tx, "description", None),
-            getattr(tx, "merchant", None),
-            keywords=("vacation", "travel", "hotel", "flight", "trip"),
-        )
-        for tx in monthly_transactions
-    ))
-
-
-def _aggregate_months(transactions) -> list[dict]:
-    grouped: dict[str, dict] = defaultdict(lambda: {"expense": Decimal("0"), "categories": defaultdict(Decimal), "transactions": []})
-    for transaction in transactions:
-        if getattr(transaction, "type", None) != "expense":
-            continue
-        tx_date = transaction.transaction_date
-        key = _month_key(tx_date.year, tx_date.month)
-        grouped[key]["expense"] += _amount(transaction.amount)
-        grouped[key]["categories"][transaction.category] += _amount(transaction.amount)
-        grouped[key]["transactions"].append(transaction)
-
-    rows = []
-    for key in sorted(grouped):
-        year, month = (int(part) for part in key.split("-"))
-        expense = grouped[key]["expense"]
-        categories = grouped[key]["categories"]
-        dominant_category = None
-        dominant_amount = Decimal("0")
-        if categories:
-            dominant_category, dominant_amount = max(categories.items(), key=lambda item: item[1])
-        rows.append({
-            "month": key,
-            "year": year,
-            "month_number": month,
-            "expense_decimal": expense,
-            "expense": round(float(expense), 2),
-            "category_count": len(categories),
-            "dominant_category": dominant_category,
-            "dominant_category_share": round(float(dominant_amount / expense), 4) if expense > 0 else 0.0,
-            "transactions": grouped[key]["transactions"],
-        })
-    return rows
-
-
-def _calendar_features(row: dict) -> dict:
-    year = row["year"]
-    month = row["month_number"]
-    first_day = date(year, month, 1)
-    last_day = calendar.monthrange(year, month)[1]
-    tx_days = [tx.transaction_date.day for tx in row.get("transactions", [])]
-    return {
-        "month": float(month),
-        "month_sin": math.sin((2 * math.pi * month) / 12),
-        "month_cos": math.cos((2 * math.pi * month) / 12),
-        "day_of_week": float(first_day.weekday()),
-        "is_weekend": float(first_day.weekday() >= 5),
-        "is_month_start": float(any(day <= 3 for day in tx_days)),
-        "is_month_end": float(any(day >= last_day - 2 for day in tx_days)),
-        "category_count": float(row.get("category_count", 0)),
-        "dominant_category_code": _category_code(row.get("dominant_category")),
-        "dominant_category_share": float(row.get("dominant_category_share", 0)),
-        "holiday_flag": float(_holiday_flag(year, month, row.get("transactions", []))),
-        "vacation_flag": float(_vacation_flag(year, month, row.get("transactions", []))),
-    }
-
-
-def _row_features(rows: list[dict], index: int) -> list[float]:
-    base = _calendar_features(rows[index])
-    previous_expense = rows[index - 1]["expense"] if index > 0 else rows[index]["expense"]
-    window = rows[max(0, index - 3):index] or [rows[index]]
-    rolling_average = sum(row["expense"] for row in window) / len(window)
-    base["previous_period_expense"] = previous_expense
-    base["rolling_3_period_average"] = rolling_average
-    return [float(base[name]) for name in FEATURES_USED]
-
-
-def _next_period_features(rows: list[dict], year: int, month: int) -> list[float]:
-    last = rows[-1]
-    last_three = rows[-3:]
-    synthetic_row = {
-        "year": year,
-        "month_number": month,
-        "category_count": round(sum(row["category_count"] for row in last_three) / len(last_three)),
-        "dominant_category": last.get("dominant_category"),
-        "dominant_category_share": sum(row["dominant_category_share"] for row in last_three) / len(last_three),
-        "transactions": [],
-    }
-    base = _calendar_features(synthetic_row)
-    base["is_month_start"] = sum(_calendar_features(row)["is_month_start"] for row in last_three) / len(last_three)
-    base["is_month_end"] = sum(_calendar_features(row)["is_month_end"] for row in last_three) / len(last_three)
-    base["previous_period_expense"] = last["expense"]
-    base["rolling_3_period_average"] = sum(row["expense"] for row in last_three) / len(last_three)
-    return [float(base[name]) for name in FEATURES_USED]
-
-
-def _baselines(rows: list[dict]) -> dict:
-    expenses = [row["expense"] for row in rows]
-    last_period = expenses[-1]
-    moving_average = sum(expenses[-3:]) / min(3, len(expenses))
-    previous = expenses[-2] if len(expenses) > 1 else last_period
-    momentum = last_period - previous
-    momentum_adjusted = max(0.0, moving_average + (momentum * 0.65))
-    return {
-        "last_period_expense": round(last_period, 2),
-        "moving_average_expense": round(moving_average, 2),
-        "momentum_adjusted_expense": round(momentum_adjusted, 2),
-    }
-
-
-def _trend(prediction: float, recent_average: float) -> str:
+def _trend(prediction: float, recent_average: float | None) -> str:
+    if not recent_average or recent_average <= 0:
+        return "stable"
     if prediction > recent_average * 1.05:
         return "increasing"
     if prediction < recent_average * 0.95:
@@ -190,64 +52,182 @@ def _trend(prediction: float, recent_average: float) -> str:
     return "stable"
 
 
-def _fit_random_forest(rows: list[dict], next_features: list[float]) -> float | None:
+@lru_cache(maxsize=1)
+def _load_pretrained_artifact() -> tuple[object, dict] | None:
+    if joblib is None or not MODEL_PATH.exists() or not SCHEMA_PATH.exists():
+        return None
+    with SCHEMA_PATH.open("r", encoding="utf-8") as f:
+        schema = json.load(f)
+    feature_columns = schema.get("feature_columns") or []
+    if feature_columns != FEATURE_COLUMNS:
+        raise ValueError("Forecast artifact feature schema does not match runtime feature order.")
+    return joblib.load(MODEL_PATH), schema
+
+
+def _predict_pretrained(monthly, forecast_year: int, forecast_month: int) -> tuple[float, dict, str] | None:
+    artifact = _load_pretrained_artifact()
+    if artifact is None:
+        return None
+    model, schema = artifact
+    feature_vector = build_next_feature_vector(monthly, forecast_year, forecast_month, schema["feature_columns"])
+    x = pd.DataFrame([[feature_vector[column] for column in schema["feature_columns"]]], columns=schema["feature_columns"])
+    raw_prediction = float(model.predict(x)[0])
+    prediction = np.expm1(raw_prediction) if schema.get("target_transform") == "log1p" else raw_prediction
+    prediction = max(float(prediction), 0.0)
+    return prediction, {
+        "estimator": schema.get("selected_estimator", "pretrained_model"),
+        "artifact": str(MODEL_PATH),
+        "schema": str(SCHEMA_PATH),
+        "training_rows": schema.get("training_rows"),
+        "feature_schema_version": schema.get("schema_version"),
+    }, schema.get("model_type", PRETRAINED_MODEL_TYPE)
+
+
+def _predict_dynamic(monthly, forecast_year: int, forecast_month: int) -> tuple[float, dict] | None:
     if RandomForestRegressor is None:
         return None
-    x_train = [_row_features(rows, index) for index in range(len(rows))]
-    y_train = [row["expense"] for row in rows]
+    featured = add_no_leakage_features(monthly, keep_missing_target=False)
+    if len(featured) < MIN_HISTORY_PERIODS:
+        return None
+    x_train = featured[FEATURE_COLUMNS].astype(float)
+    y_train = featured["expense_total"].astype(float)
     model = RandomForestRegressor(
         n_estimators=250,
         random_state=42,
         min_samples_leaf=1,
+        max_features="sqrt",
+        n_jobs=1,
     )
     model.fit(x_train, y_train)
-    return max(float(model.predict([next_features])[0]), 0.0)
-
-
-def generate_forecast(transactions, today: date | None = None) -> dict:
-    today = today or date.today()
-    rows = _aggregate_months(transactions)
-    history = [{"month": row["month"], "expense": row["expense"]} for row in rows if row["expense"] > 0]
-    baseline_values = _baselines(rows) if rows else {
-        "last_period_expense": None,
-        "moving_average_expense": None,
-        "momentum_adjusted_expense": None,
+    feature_vector = build_next_feature_vector(monthly, forecast_year, forecast_month, FEATURE_COLUMNS)
+    next_frame = pd.DataFrame([[feature_vector[column] for column in FEATURE_COLUMNS]], columns=FEATURE_COLUMNS)
+    prediction = max(float(model.predict(next_frame)[0]), 0.0)
+    return prediction, {
+        "estimator": "dynamic_random_forest",
+        "training_periods": int(len(featured)),
+        "artifact_fallback": True,
     }
 
-    if len(rows) < MIN_HISTORY_PERIODS:
-        return {
-            "status": "insufficient_data",
-            "model_type": MODEL_TYPE,
-            "predicted_expense": None,
-            "predictedExpense": None,
-            "history": history,
-            "baselines": baseline_values,
-            "features_used": FEATURES_USED,
-            "message": "At least three months of expense history are required to generate a calendar-aware forecast.",
-        }
 
-    forecast_year, forecast_month = _next_month(today.year, today.month)
-    next_features = _next_period_features(rows, forecast_year, forecast_month)
-    rf_prediction = _fit_random_forest(rows, next_features)
-    baselines = _baselines(rows)
-    recent_average = baselines["moving_average_expense"]
+def _fallback_prediction(baselines: dict, reason: str) -> tuple[float, dict]:
+    prediction = baselines.get("momentum_adjusted_expense") or baselines.get("moving_average_expense") or baselines.get("last_period_expense") or 0.0
+    return float(prediction), {
+        "estimator": "baseline_fallback",
+        "fallback_reason": reason,
+    }
 
-    if rf_prediction is None:
-        prediction = baselines["momentum_adjusted_expense"]
-        estimator = "baseline_fallback"
+
+def _history_tier(history_count: int) -> str:
+    if history_count < MIN_HISTORY_PERIODS:
+        return "less_than_3_months"
+    if history_count < 6:
+        return "3_to_6_months"
+    if history_count < 12:
+        return "6_to_12_months"
+    return "12_plus_months"
+
+
+def _seasonal_adjustment(forecast_month: int, baselines: dict) -> float:
+    base = float(baselines.get("moving_average_expense") or 0.0)
+    if base <= 0:
+        return 0.0
+    if forecast_month in {1, 11, 12}:
+        return round(base * 0.04, 2)
+    if forecast_month in {7, 8}:
+        return round(base * 0.03, 2)
+    return 0.0
+
+
+def _user_history_adjustment(baselines: dict) -> float:
+    moving_average = float(baselines.get("moving_average_expense") or 0.0)
+    momentum = float(baselines.get("momentum_adjusted_expense") or moving_average)
+    if moving_average <= 0:
+        return 0.0
+    raw = momentum - moving_average
+    limit = moving_average * 0.15
+    return round(max(-limit, min(limit, raw)), 2)
+
+
+def _hybrid_prediction(
+    *,
+    tier: str,
+    baselines: dict,
+    fixed: dict,
+    variable: dict,
+    forecast_month: int,
+    pretrained_prediction: float | None,
+) -> tuple[float, dict]:
+    fixed_estimate = float(fixed["fixed_expense_estimate"])
+    variable_estimate = float(variable["variable_expense_estimate"])
+    seasonal = _seasonal_adjustment(forecast_month, baselines)
+    history_adjustment = _user_history_adjustment(baselines)
+    component_total = max(0.0, fixed_estimate + variable_estimate + seasonal + history_adjustment)
+    moving_average = float(baselines.get("moving_average_expense") or component_total)
+
+    if tier == "3_to_6_months":
+        prediction = moving_average or component_total
+        estimator = "moving_average_baseline_with_component_breakdown"
+    elif pretrained_prediction is not None and tier == "6_to_12_months":
+        prediction = (float(pretrained_prediction) * 0.60) + (component_total * 0.40)
+        estimator = "pretrained_model_blended_with_fixed_variable_components"
+    elif pretrained_prediction is not None:
+        prediction = (component_total * 0.55) + (float(pretrained_prediction) * 0.45)
+        estimator = "full_hybrid_fixed_variable_pretrained"
     else:
-        blended = (rf_prediction * 0.65) + (baselines["momentum_adjusted_expense"] * 0.35)
-        prediction = max(0.0, blended)
-        estimator = "RandomForestRegressor"
+        prediction = component_total or moving_average
+        estimator = "component_baseline_without_pretrained_artifact"
 
-    if len(rows) >= 2 and rows[-1]["expense"] > rows[-2]["expense"]:
-        prediction = max(prediction, baselines["momentum_adjusted_expense"])
+    components = {
+        "fixed_recurring_expenses": fixed,
+        "variable_spending": variable,
+        "seasonal_adjustment": round(float(seasonal), 2),
+        "user_history_adjustment": round(float(history_adjustment), 2),
+    }
+    return max(float(prediction), 0.0), {"hybrid_estimator": estimator, "forecast_components": components}
 
+
+def _ok_response(
+    *,
+    prediction: float,
+    model_type: str,
+    forecast_year: int,
+    forecast_month: int,
+    history: list[dict],
+    baselines: dict,
+    model_details: dict,
+    forecast_components: dict | None = None,
+    history_tier: str | None = None,
+    pretrained_artifact_used: bool = False,
+    uncertainty_note: str | None = None,
+    data_quality_note: str | None = None,
+) -> dict:
+    recent_average = baselines.get("moving_average_expense")
     trend = _trend(prediction, recent_average)
-    prediction = round(prediction, 2)
-    return {
+    prediction = round(float(prediction), 2)
+    model_details = {
+        **model_details,
+        "handles": [
+            "calendar_cycles",
+            "holiday_or_vacation_flags",
+            "lagged_expense_history",
+            "rolling_averages",
+            "lagged_income_and_category_mix",
+            "baseline_comparison",
+        ],
+    }
+    if model_type == HYBRID_MODEL_TYPE:
+        readable = "hybrid fixed/variable calendar-aware"
+    elif model_type == "pretrained_calendar_aware_gradient_boosting":
+        readable = "pretrained calendar-aware Gradient Boosting"
+    elif model_type == "pretrained_calendar_aware_extra_trees":
+        readable = "pretrained calendar-aware Extra Trees"
+    elif model_type == PRETRAINED_MODEL_TYPE:
+        readable = "pretrained calendar-aware Random Forest"
+    else:
+        readable = "calendar-aware Random Forest"
+    payload = {
         "status": "ok",
-        "model_type": MODEL_TYPE,
+        "model_type": model_type,
         "predicted_expense": prediction,
         "predictedExpense": prediction,
         "forecast_month": forecast_month,
@@ -256,14 +236,165 @@ def generate_forecast(transactions, today: date | None = None) -> dict:
         "history": history,
         "recent_average": recent_average,
         "baselines": baselines,
-        "baseline_last_period_expense": baselines["last_period_expense"],
-        "baseline_moving_average_expense": baselines["moving_average_expense"],
-        "random_forest_prediction": round(rf_prediction, 2) if rf_prediction is not None else None,
-        "features_used": FEATURES_USED,
-        "model_details": {
-            "estimator": estimator,
-            "training_periods": len(rows),
-            "handles": ["calendar_cycles", "weekend_timing", "month_boundary_timing", "category_mix", "recent_spending_lag", "holiday_or_vacation_flags"],
-        },
-        "message": f"Calendar-aware Random Forest forecasting indicates spending is trending {trend}.",
+        "baseline_last_period_expense": baselines.get("last_period_expense"),
+        "baseline_moving_average_expense": baselines.get("moving_average_expense"),
+        "features_used": FEATURE_COLUMNS,
+        "model_details": model_details,
+        "message": f"{readable} forecasting indicates spending is trending {trend}.",
     }
+    if forecast_components is not None:
+        payload["forecast_components"] = forecast_components
+    if history_tier is not None:
+        payload["history_tier"] = history_tier
+    payload["pretrained_artifact_used"] = bool(pretrained_artifact_used)
+    payload["uncertainty_note"] = uncertainty_note or "Forecasts are decision-support estimates and may change as spending behavior changes."
+    payload["data_quality_note"] = data_quality_note or "Accuracy depends on consistent transaction categories, enough user history, and complete recurring bill records."
+    return payload
+
+
+def generate_forecast(transactions, bills=None, debts=None, today: date | None = None) -> dict:
+    today = today or date.today()
+    monthly = build_monthly_from_transactions(transactions)
+    history = monthly_history(monthly)
+    baselines = build_baselines(monthly)
+    tier = _history_tier(len(history))
+
+    if len(history) < MIN_HISTORY_PERIODS:
+        return {
+            "status": "insufficient_data",
+            "model_type": PRETRAINED_MODEL_TYPE,
+            "predicted_expense": None,
+            "predictedExpense": None,
+            "history": history,
+            "baselines": baselines,
+            "features_used": FEATURE_COLUMNS,
+            "model_details": {"estimator": "insufficient_data"},
+            "history_tier": tier,
+            "pretrained_artifact_used": False,
+            "forecast_components": None,
+            "uncertainty_note": "Less than three months of expense history is not enough for a responsible forecast.",
+            "data_quality_note": "Add at least three months of income and expense transactions before relying on prediction output.",
+            "message": "At least three months of expense history are required to generate a calendar-aware forecast.",
+        }
+
+    forecast_year, forecast_month = next_month(today.year, today.month)
+    prediction: float
+    details: dict
+    model_type = PRETRAINED_MODEL_TYPE
+    fixed = estimate_fixed_recurring_expenses(transactions, bills=bills, debts=debts)
+    pretrained_prediction = None
+    pretrained_details: dict | None = None
+    pretrained_model_type = PRETRAINED_MODEL_TYPE
+
+    if tier != "3_to_6_months":
+        try:
+            pretrained = _predict_pretrained(monthly, forecast_year, forecast_month)
+        except Exception as exc:
+            pretrained = None
+            pretrained_error = f"{type(exc).__name__}: {exc}"
+        else:
+            pretrained_error = None
+    else:
+        pretrained = None
+        pretrained_error = "history_tier_uses_moving_average_baseline"
+
+    if pretrained is not None:
+        pretrained_prediction, pretrained_details, pretrained_model_type = pretrained
+        variable = estimate_variable_spending(
+            transactions,
+            baselines=baselines,
+            pretrained_prediction=pretrained_prediction,
+            fixed_estimate=fixed["fixed_expense_estimate"],
+        )
+        prediction, hybrid = _hybrid_prediction(
+            tier=tier,
+            baselines=baselines,
+            fixed=fixed,
+            variable=variable,
+            forecast_month=forecast_month,
+            pretrained_prediction=pretrained_prediction,
+        )
+        details = {
+            **pretrained_details,
+            **hybrid,
+            "estimator": hybrid["hybrid_estimator"],
+            "pretrained_estimator": pretrained_details.get("estimator"),
+            "pretrained_model_type": pretrained_model_type,
+            "pretrained_raw_prediction": round(float(pretrained_prediction), 2),
+        }
+        model_type = HYBRID_MODEL_TYPE
+    else:
+        dynamic = None
+        dynamic_error = None
+        if tier != "3_to_6_months":
+            try:
+                dynamic = _predict_dynamic(monthly, forecast_year, forecast_month)
+            except Exception as exc:
+                dynamic = None
+                dynamic_error = f"{type(exc).__name__}: {exc}"
+
+        if dynamic is not None:
+            dynamic_prediction, dynamic_details = dynamic
+            variable = estimate_variable_spending(
+                transactions,
+                baselines=baselines,
+                pretrained_prediction=dynamic_prediction,
+                fixed_estimate=fixed["fixed_expense_estimate"],
+            )
+            prediction, hybrid = _hybrid_prediction(
+                tier=tier,
+                baselines=baselines,
+                fixed=fixed,
+                variable=variable,
+                forecast_month=forecast_month,
+                pretrained_prediction=dynamic_prediction,
+            )
+            details = {
+                **dynamic_details,
+                **hybrid,
+                "estimator": hybrid["hybrid_estimator"],
+                "dynamic_raw_prediction": round(float(dynamic_prediction), 2),
+            }
+            model_type = HYBRID_MODEL_TYPE
+            if pretrained_error:
+                details["pretrained_artifact_error"] = pretrained_error
+        else:
+            reason = dynamic_error or pretrained_error or "model_artifact_missing"
+            variable = estimate_variable_spending(
+                transactions,
+                baselines=baselines,
+                pretrained_prediction=None,
+                fixed_estimate=fixed["fixed_expense_estimate"],
+            )
+            prediction, hybrid = _hybrid_prediction(
+                tier=tier,
+                baselines=baselines,
+                fixed=fixed,
+                variable=variable,
+                forecast_month=forecast_month,
+                pretrained_prediction=None,
+            )
+            fallback_prediction, fallback_details = _fallback_prediction(baselines, reason)
+            if prediction <= 0:
+                prediction = fallback_prediction
+            details = {
+                **fallback_details,
+                **hybrid,
+                "estimator": hybrid["hybrid_estimator"],
+            }
+            model_type = DYNAMIC_MODEL_TYPE
+
+    return _ok_response(
+        prediction=prediction,
+        model_type=model_type,
+        forecast_year=forecast_year,
+        forecast_month=forecast_month,
+        history=history,
+        baselines=baselines,
+        model_details=details,
+        forecast_components=details.get("forecast_components"),
+        history_tier=tier,
+        pretrained_artifact_used=pretrained_prediction is not None,
+        uncertainty_note="Hybrid forecast combines deterministic recurring expenses, variable spending history, calendar seasonality, and a lightweight pretrained model when enough history exists.",
+        data_quality_note="BudgetWise-style noisy data is treated as a stress-test in evaluation; runtime quality depends on clean PostgreSQL user transactions and consistent categories.",
+    )

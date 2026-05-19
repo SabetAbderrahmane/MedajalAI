@@ -12,7 +12,8 @@ router = APIRouter(tags=["forecasts"])
 @router.get("/forecast")
 @router.get("/forecasts")
 def forecast(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    result = generate_forecast(load_finance(db, user.id)["transactions"])
+    data = load_finance(db, user.id)
+    result = generate_forecast(data["transactions"], bills=data["bills"], debts=data["debts"])
     model = Forecast(
         user_id=user.id,
         forecast_month=result.get("forecast_month") or 0,

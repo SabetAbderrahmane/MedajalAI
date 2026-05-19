@@ -40,7 +40,7 @@ def build_period_report(user: User, db: Session, period_start: date, period_end:
         calculate_category_breakdown(transactions),
         [budget_payload(b, data["transactions"]) for b in data["budgets"]],
         recs,
-        generate_forecast(data["transactions"]),
+        generate_forecast(data["transactions"], bills=data["bills"], debts=data["debts"]),
         report_type,
     )
 

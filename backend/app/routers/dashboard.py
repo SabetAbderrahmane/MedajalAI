@@ -37,7 +37,7 @@ def dashboard_payload(data: dict) -> dict:
     category_breakdown = calculate_category_breakdown(transactions)
     budget_progress = [budget_payload(budget, transactions) for budget in budgets]
     monthly_trend = calculate_monthly_totals(transactions)
-    forecast = generate_forecast(transactions)
+    forecast = generate_forecast(transactions, bills=data["bills"], debts=data["debts"])
     recs = generate_recommendations(transactions, budgets, data["bills"], data["bill_payments"], data["debts"])
     payload = {
         "total_income": income,

@@ -1,9 +1,154 @@
-node_modules/
-build/
-dist/
-coverage/
-.DS_Store
-*.log
-.env*
+# =========================
+# Environment / secrets
+# =========================
+.env
+.env.*
 !.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Never commit secret/key files
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+firebase-service-account.json
+service-account.json
+credentials.json
+secrets.json
+
+# =========================
+# Node / React / Vite
+# =========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+dist/
+build/
+.vite/
+.cache/
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+backend/.venv/
+backend/venv/
+
+# =========================
+# Local databases / runtime files
+# =========================
+*.db
+*.sqlite
+*.sqlite3
+backend/*.db
+backend/*.sqlite
+backend/*.sqlite3
 backend/contract_runtime.db
+
+# =========================
+# PostgreSQL / local DB dumps
+# =========================
+*.dump
+*.backup
+*.sql.gz
+*.psql
+
+# =========================
+# Generated reports / exports
+# =========================
+generated_reports/
+backend/generated_reports/
+reports/generated/
+*.pdf.tmp
+*.png.tmp
+
+# =========================
+# Forecasting datasets
+# =========================
+# Raw public/Kaggle/local datasets should not be committed.
+backend/data/raw/
+backend/data/processed/
+backend/data/metrics/
+
+# Keep directory placeholders if you create them.
+!backend/data/
+!backend/data/.gitkeep
+!backend/data/raw/.gitkeep
+!backend/data/processed/.gitkeep
+
+# =========================
+# ML artifacts
+# =========================
+# Keep these because the app needs the pretrained model for the thesis demo.
+!backend/ml_artifacts/
+!backend/ml_artifacts/forecast_model.joblib
+!backend/ml_artifacts/forecast_feature_schema.json
+!backend/ml_artifacts/forecast_metrics.json
+!backend/ml_artifacts/forecast_metrics_by_source.json
+!backend/ml_artifacts/forecast_experiment_summary.md
+
+# Optional/generated prediction logs can be regenerated.
+backend/ml_artifacts/*.tmp
+backend/ml_artifacts/*.bak
+
+# If forecast_predictions.csv is small and you want thesis evidence, commit it.
+# If you do not want to commit prediction rows, uncomment this:
+# backend/ml_artifacts/forecast_predictions.csv
+
+# =========================
+# Logs
+# =========================
+*.log
+logs/
+backend_runtime_stdout.log
+backend_runtime_stderr.log
+
+# =========================
+# OS / editor junk
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# =========================
+# Archive / temporary files
+# =========================
+*.zip
+*.rar
+*.7z
+*.tar
+*.tar.gz
+tmp/
+temp/
+*.tmp
+
+# =========================
+# Test scratch folders
+# =========================
+backend/app/tests/.tmp_forecasting/
