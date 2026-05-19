@@ -31,7 +31,7 @@ export default function Reports({ theme }: ReportsProps) {
     try {
       const res = await authFetch(`/api/reports/monthly?year=${year}&month=${month}`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to generate report");
+      if (!res.ok) throw new Error(data.detail || data.error || "Failed to generate report");
       setReport(data);
     } catch (err: any) {
       setError(err.message || "Failed to generate report");
@@ -48,7 +48,7 @@ export default function Reports({ theme }: ReportsProps) {
       const res = await authFetch(`/api/reports/export/pdf?year=${year}&month=${month}`);
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || "Failed to export PDF");
+        throw new Error(data.detail || data.error || "Failed to export PDF");
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);

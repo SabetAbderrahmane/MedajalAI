@@ -43,7 +43,7 @@ export default function Forecast({ theme }: ForecastProps) {
     try {
       const res = await authFetch("/api/forecast");
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load forecast");
+      if (!res.ok) throw new Error(data.detail || data.error || "Failed to load forecast");
       setForecast(data);
     } catch (err: any) {
       setError(err.message || "Failed to load forecast");

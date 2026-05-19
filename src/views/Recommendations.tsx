@@ -35,7 +35,7 @@ export default function Recommendations({ theme }: RecommendationsProps) {
     try {
       const res = await authFetch("/api/recommendations");
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load recommendations");
+      if (!res.ok) throw new Error(data.detail || data.error || "Failed to load recommendations");
       setItems(Array.isArray(data) ? data : []);
     } catch (err: any) {
       setError(err.message || "Failed to load recommendations");
