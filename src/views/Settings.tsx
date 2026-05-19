@@ -58,7 +58,7 @@ export default function Settings({ theme, onThemeToggle, onNameChange }: Setting
         body: JSON.stringify({ currentPassword, newPassword }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(data.detail || data.error || "Failed to change password");
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");

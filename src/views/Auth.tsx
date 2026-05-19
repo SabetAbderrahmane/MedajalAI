@@ -49,7 +49,7 @@ export default function Auth({ onLogin, theme = "dark" }: AuthProps) {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Authentication failed");
+        throw new Error(data.detail || data.error || "Authentication failed");
       }
 
       if (isLogin) {

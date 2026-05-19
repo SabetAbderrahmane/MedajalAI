@@ -144,7 +144,7 @@ export default function AIChat({ theme = "dark" }: { theme?: "dark" | "light" })
         body: JSON.stringify({ message: text }),
       });
       const data = await res.json();
-      setMessages(prev => [...prev, { role: "assistant", content: data.response || data.error || "Sorry, I encountered an issue.", ts: new Date() }]);
+      setMessages(prev => [...prev, { role: "assistant", content: data.response || data.detail || data.error || "Sorry, I encountered an issue.", ts: new Date() }]);
     } catch {
       setMessages(prev => [...prev, { role: "assistant", content: "Failed to connect to the server. Please try again.", ts: new Date() }]);
     } finally {
