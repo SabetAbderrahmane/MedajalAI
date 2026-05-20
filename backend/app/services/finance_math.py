@@ -1,5 +1,5 @@
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 
@@ -51,19 +51,49 @@ def calculate_category_breakdown(transactions) -> list[dict]:
     ]
 
 
-def calculate_budget_usage(budget, transactions) -> dict:
+def budget_period_range(budget, today: date | None = None) -> tuple[date | None, date | None]:
+    if getattr(budget, "start_date", None) and getattr(budget, "end_date", None):
+        return budget.start_date, budget.end_date
+
+    today = today or date.today()
+    period = (getattr(budget, "period", None) or "monthly").lower()
+    if period == "weekly":
+        start = today - timedelta(days=today.weekday())
+        return start, start + timedelta(days=6)
+    if period == "yearly":
+        return date(today.year, 1, 1), date(today.year, 12, 31)
+
+    return date(today.year, today.month, 1), date(today.year + (today.month // 12), (today.month % 12) + 1, 1) - timedelta(days=1)
+
+
+def _in_budget_period(transaction, budget, today: date | None = None) -> bool:
+    start, end = budget_period_range(budget, today)
+    tx_date = getattr(transaction, "transaction_date", None)
+    if tx_date is None:
+        return False
+    return (start is None or tx_date >= start) and (end is None or tx_date <= end)
+
+
+def calculate_budget_usage(budget, transactions, today: date | None = None) -> dict:
     expenses = sum(
         _amount(t.amount)
         for t in transactions
-        if t.type == "expense" and t.category.lower() == budget.category.lower()
+        if t.type == "expense"
+        and t.category.lower() == budget.category.lower()
+        and _in_budget_period(t, budget, today)
     )
     limit = _amount(budget.limit_amount)
     percent = (expenses / limit * Decimal("100")) if limit > 0 else Decimal("0")
+    start, end = budget_period_range(budget, today)
     return {
         "spent": _float(expenses),
         "remaining": _float(max(limit - expenses, Decimal("0"))),
         "usage_percent": round(float(percent), 2),
         "usagePercent": round(float(percent), 2),
+        "period_start": start.isoformat() if start else None,
+        "period_end": end.isoformat() if end else None,
+        "periodStart": start.isoformat() if start else None,
+        "periodEnd": end.isoformat() if end else None,
     }
 
 

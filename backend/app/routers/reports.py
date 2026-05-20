@@ -65,7 +65,10 @@ def export_pdf(year: int, month: int, user: User = Depends(get_current_user), db
     settings = get_settings()
     filename = f"medajal-report-{user.id}-{year}-{month:02d}.pdf"
     path = os.path.join(settings.report_output_dir, filename)
-    generate_pdf_report(path, user, report)
+    try:
+        generate_pdf_report(path, user, report)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
     db.add(Report(user_id=user.id, report_type="monthly", period_start=date.fromisoformat(report["period_start"]), period_end=date.fromisoformat(report["period_end"]), file_path=path, summary=report["summary"]))
     db.commit()
     return FileResponse(path, media_type="application/pdf", filename=filename)

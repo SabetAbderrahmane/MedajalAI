@@ -34,7 +34,11 @@ export default function Budgets({ theme = "dark" }: { theme?: "dark" | "light" }
       setLoading(false);
     });
   };
-  useEffect(() => { fetchBudgets(); }, []);
+  useEffect(() => {
+    fetchBudgets();
+    window.addEventListener("medajal:transactions-changed", fetchBudgets);
+    return () => window.removeEventListener("medajal:transactions-changed", fetchBudgets);
+  }, []);
 
   const preferCurrency = localStorage.getItem("currency") || "USD";
   const formatCurrency = (val: number) => {

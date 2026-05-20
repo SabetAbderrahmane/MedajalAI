@@ -7,6 +7,7 @@ import {
 import { authFetch } from "../lib/api";
 
 interface SpendingAnalyticsProps { theme: "dark" | "light" }
+type RangeKey = "7d" | "30d" | "90d" | "all";
 
 const CATEGORY_COLORS: Record<string, string> = {
   Housing: "#6366f1", Food: "#f97316", Transport: "#3b82f6",
@@ -16,14 +17,32 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 export default function SpendingAnalytics({ theme }: SpendingAnalyticsProps) {
   const [transactions, setTransactions] = useState<any[]>([]);
+  const [selectedRange, setSelectedRange] = useState<RangeKey>("30d");
+
+  const loadTransactions = () => {
+    authFetch("/api/data").then(r => r.json()).then(d => setTransactions(d.transactions || []));
+  };
 
   useEffect(() => {
-    authFetch("/api/data").then(r => r.json()).then(d => setTransactions(d.transactions || []));
+    loadTransactions();
+    window.addEventListener("medajal:transactions-changed", loadTransactions);
+    return () => window.removeEventListener("medajal:transactions-changed", loadTransactions);
   }, []);
+
+  const rangeDays: Record<Exclude<RangeKey, "all">, number> = { "7d": 7, "30d": 30, "90d": 90 };
+  const filteredTransactions = transactions.filter(t => {
+    if (selectedRange === "all") return true;
+    const txDate = new Date(t.transaction_date || t.date);
+    if (Number.isNaN(txDate.getTime())) return false;
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - rangeDays[selectedRange] + 1);
+    return txDate >= start;
+  });
 
   // --- Category breakdown ---
   const categoryMap: Record<string, number> = {};
-  transactions.forEach(t => {
+  filteredTransactions.forEach(t => {
     if (t.category !== "Income") {
       categoryMap[t.category] = (categoryMap[t.category] || 0) + Math.abs(Number(t.amount));
     }
@@ -34,7 +53,7 @@ export default function SpendingAnalytics({ theme }: SpendingAnalyticsProps) {
 
   // --- Monthly spending (last 6 months) ---
   const monthlyMap: Record<string, { spending: number; income: number }> = {};
-  transactions.forEach(t => {
+  filteredTransactions.forEach(t => {
     const d = new Date(t.date);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     if (!monthlyMap[key]) monthlyMap[key] = { spending: 0, income: 0 };
@@ -52,7 +71,7 @@ export default function SpendingAnalytics({ theme }: SpendingAnalyticsProps) {
 
   // --- Top merchants ---
   const merchantMap: Record<string, number> = {};
-  transactions.filter(t => t.category !== "Income").forEach(t => {
+  filteredTransactions.filter(t => t.category !== "Income").forEach(t => {
     merchantMap[t.merchant] = (merchantMap[t.merchant] || 0) + Math.abs(Number(t.amount));
   });
   const topMerchants = Object.entries(merchantMap)
@@ -60,7 +79,7 @@ export default function SpendingAnalytics({ theme }: SpendingAnalyticsProps) {
     .slice(0, 5);
 
   const totalSpend = categoryData.reduce((s, c) => s + c.value, 0);
-  const totalIncome = transactions.filter(t => t.category === "Income").reduce((s, t) => s + Math.abs(Number(t.amount)), 0);
+  const totalIncome = filteredTransactions.filter(t => t.category === "Income").reduce((s, t) => s + Math.abs(Number(t.amount)), 0);
   const savings = totalIncome - totalSpend;
   const savingsRate = totalIncome > 0 ? (savings / totalIncome) * 100 : 0;
 
@@ -79,15 +98,30 @@ export default function SpendingAnalytics({ theme }: SpendingAnalyticsProps) {
     muted: theme === "dark" ? "text-[#A1A1AA]" : "text-gray-500",
     axis: theme === "dark" ? "#71717A" : "#9ca3af",
     grid: theme === "dark" ? "#27272A" : "#f3f4f6",
+    rangeActive: "bg-blue-600 text-white",
+    rangeIdle: theme === "dark" ? "bg-[#27272A]/40 text-[#A1A1AA] hover:text-white" : "bg-gray-100 text-gray-500 hover:text-gray-900",
   };
 
   return (
     
     <div className={`flex-1 overflow-y-auto px-6 py-6 ${c.bg}`}>
       <div className="space-y-5">
-        <div>
-          <h1 className={`text-2xl font-bold ${c.text}`}>Spending Analytics</h1>
-          <p className={`text-sm mt-1 ${c.sub}`}>Deep insights into your spending patterns.</p>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className={`text-2xl font-bold ${c.text}`}>Spending Analytics</h1>
+            <p className={`text-sm mt-1 ${c.sub}`}>Deep insights into your spending patterns.</p>
+          </div>
+          <div className="flex gap-1.5">
+            {(["7d", "30d", "90d", "all"] as RangeKey[]).map(range => (
+              <button
+                key={range}
+                onClick={() => setSelectedRange(range)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border-none cursor-pointer ${selectedRange === range ? c.rangeActive : c.rangeIdle}`}
+              >
+                {range === "all" ? "All" : range.toUpperCase()}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Summary cards */}

@@ -2,14 +2,41 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { ViewTransition } from "../components/ViewTransition";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
-import { ArrowUpRight, ArrowDownRight, Loader2, X, Plus } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, Loader2, X, Plus, Pencil, Trash2 } from "lucide-react";
 import React from "react";
 import { authFetch } from "../lib/api";
+
+type TransactionFormState = {
+  type: "income" | "expense";
+  amount: string;
+  category: string;
+  date: string;
+  merchant: string;
+  description: string;
+};
+type DashboardRangeKey = "7d" | "30d" | "90d" | "all";
+
+const transactionDateValue = (transaction: any) => String(transaction.transaction_date || transaction.date || new Date().toISOString()).slice(0, 10);
+const isIncomeTransaction = (transaction: any) => transaction.type === "income" || transaction.category === "Income";
+const toTransactionForm = (transaction: any): TransactionFormState => ({
+  type: isIncomeTransaction(transaction) ? "income" : "expense",
+  amount: String(transaction.amount || ""),
+  category: transaction.category || (isIncomeTransaction(transaction) ? "Income" : "Uncategorized"),
+  date: transactionDateValue(transaction),
+  merchant: transaction.merchant || transaction.title || "",
+  description: transaction.description || transaction.note || "",
+});
 
 export default function Dashboard({ theme = "dark" }: { theme?: "dark" | "light" }) {
   const [data, setData] = useState<{ transactions: any[]; stats: any } | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
+  const [editForm, setEditForm] = useState<TransactionFormState | null>(null);
+  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [transactionError, setTransactionError] = useState("");
+  const [transactionSuccess, setTransactionSuccess] = useState("");
+  const [selectedChartRange, setSelectedChartRange] = useState<DashboardRangeKey>("7d");
   const navigate = useNavigate();
   const preferCurrency = localStorage.getItem("currency") || "USD";
 
@@ -35,42 +62,145 @@ export default function Dashboard({ theme = "dark" }: { theme?: "dark" | "light"
     pill:    isDark ? "bg-[#27272A] text-white"   : "bg-gray-100 text-gray-700",
   };
 
-  useEffect(() => {
+  const loadDashboard = () => {
     authFetch("/api/data").then(r => r.json()).then(setData);
+  };
+
+  const notifyTransactionChanged = () => {
+    window.dispatchEvent(new Event("medajal:transactions-changed"));
+  };
+
+  useEffect(() => {
+    loadDashboard();
   }, []);
 
   const handleAddTransaction = async (e: React.FormEvent) => {
     e.preventDefault();
     const form = e.target as HTMLFormElement;
     const amount = parseFloat((form.elements.namedItem("amount") as HTMLInputElement).value);
+    if (!amount || amount <= 0) {
+      setTransactionError("Amount must be greater than 0.");
+      return;
+    }
     const merchant = (form.elements.namedItem("merchant") as HTMLInputElement).value;
     const dateInput = (form.elements.namedItem("date") as HTMLInputElement)?.value;
     const date = dateInput ? new Date(dateInput).toISOString() : new Date().toISOString();
     const category = (form.elements.namedItem("category") as HTMLSelectElement)?.value || undefined;
     const note = (form.elements.namedItem("note") as HTMLInputElement)?.value || undefined;
+    setTransactionError("");
+    setTransactionSuccess("");
     setIsAdding(true);
-    await authFetch("/api/transactions", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount, merchant, date, category, note }),
-    });
-    form.reset();
-    setIsAdding(false);
-    setIsModalOpen(false);
-    authFetch("/api/data").then(r => r.json()).then(setData);
+    try {
+      const response = await authFetch("/api/transactions", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount, merchant, date, category, note }),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.detail || payload.error || "Failed to save transaction.");
+      }
+      form.reset();
+      setIsModalOpen(false);
+      setTransactionSuccess("Transaction saved.");
+      loadDashboard();
+      notifyTransactionChanged();
+    } catch (err: any) {
+      setTransactionError(err.message || "Failed to save transaction.");
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  const openEditTransaction = (transaction: any) => {
+    setEditingTransaction(transaction);
+    setEditForm(toTransactionForm(transaction));
+    setTransactionError("");
+    setTransactionSuccess("");
+  };
+
+  const handleEditTransaction = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTransaction || !editForm) return;
+    const amount = parseFloat(editForm.amount);
+    if (!amount || amount <= 0) {
+      setTransactionError("Amount must be greater than 0.");
+      return;
+    }
+    setActionLoadingId(editingTransaction.id);
+    setTransactionError("");
+    setTransactionSuccess("");
+    try {
+      const response = await authFetch(`/api/transactions/${editingTransaction.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: editForm.type,
+          amount,
+          category: editForm.category || (editForm.type === "income" ? "Income" : "Uncategorized"),
+          date: editForm.date,
+          merchant: editForm.merchant,
+          description: editForm.description,
+        }),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.detail || payload.error || "Failed to update transaction.");
+      }
+      setEditingTransaction(null);
+      setEditForm(null);
+      setTransactionSuccess("Transaction updated.");
+      loadDashboard();
+      notifyTransactionChanged();
+    } catch (err: any) {
+      setTransactionError(err.message || "Failed to update transaction.");
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleDeleteTransaction = async (transaction: any) => {
+    if (!window.confirm(`Delete ${transaction.merchant || transaction.category || "this transaction"}?`)) return;
+    setActionLoadingId(transaction.id);
+    setTransactionError("");
+    setTransactionSuccess("");
+    try {
+      const response = await authFetch(`/api/transactions/${transaction.id}`, { method: "DELETE" });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.detail || payload.error || "Failed to delete transaction.");
+      }
+      setTransactionSuccess("Transaction deleted.");
+      loadDashboard();
+      notifyTransactionChanged();
+    } catch (err: any) {
+      setTransactionError(err.message || "Failed to delete transaction.");
+    } finally {
+      setActionLoadingId(null);
+    }
   };
 
   const transactions = data?.transactions || [];
+  const rangeDays: Record<Exclude<DashboardRangeKey, "all">, number> = { "7d": 7, "30d": 30, "90d": 90 };
+  const chartTransactions = transactions.filter((t: any) => {
+    if (selectedChartRange === "all") return true;
+    const txDate = new Date(t.transaction_date || t.date);
+    if (Number.isNaN(txDate.getTime())) return false;
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - rangeDays[selectedChartRange] + 1);
+    return txDate >= start;
+  });
   const totalBalance = transactions.reduce((acc: number, t: any) =>
-    acc + (t.category === "Income" ? Number(t.amount) : -Number(t.amount)), 0);
-  const monthlyIncome = transactions.filter((t: any) => t.category === "Income")
+    acc + (isIncomeTransaction(t) ? Number(t.amount) : -Number(t.amount)), 0);
+  const monthlyIncome = transactions.filter((t: any) => isIncomeTransaction(t))
     .reduce((acc: number, t: any) => acc + Number(t.amount), 0);
-  const monthlyExpenses = transactions.filter((t: any) => t.category !== "Income")
+  const monthlyExpenses = transactions.filter((t: any) => !isIncomeTransaction(t))
     .reduce((acc: number, t: any) => acc + Number(t.amount), 0);
 
   const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   const expensesByDay: Record<string, number> = { Mon:0,Tue:0,Wed:0,Thu:0,Fri:0,Sat:0,Sun:0 };
-  transactions.forEach((t: any) => {
-    if (t.category !== "Income") {
+  chartTransactions.forEach((t: any) => {
+    if (!isIncomeTransaction(t)) {
       const d = new Date(t.date);
       if (!isNaN(d.getTime())) expensesByDay[days[d.getDay()]] += Number(t.amount);
     }
@@ -78,7 +208,7 @@ export default function Dashboard({ theme = "dark" }: { theme?: "dark" | "light"
   const chartData = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(name => ({ name, value: expensesByDay[name] }));
 
   const categoryTotals = transactions.reduce((acc: any, t: any) => {
-    if (t.category !== "Income" && t.category !== "Uncategorized")
+    if (!isIncomeTransaction(t) && t.category !== "Uncategorized")
       acc[t.category] = (acc[t.category] || 0) + Number(t.amount);
     return acc;
   }, {});
@@ -102,6 +232,8 @@ export default function Dashboard({ theme = "dark" }: { theme?: "dark" | "light"
               + New Entry
             </button>
           </div>
+          {transactionError && <p className="text-sm text-red-400">{transactionError}</p>}
+          {transactionSuccess && <p className="text-sm text-emerald-400">{transactionSuccess}</p>}
 
           {/* AI Insight */}
           <div className={`${c.card} border rounded-xl p-4 flex items-start gap-3`}>
@@ -119,9 +251,15 @@ export default function Dashboard({ theme = "dark" }: { theme?: "dark" | "light"
             <div className="flex justify-between items-center mb-6">
               <h3 className={`font-semibold text-sm ${c.title}`}>Spending Activity</h3>
               <div className="flex gap-2 text-[10px]">
-                <span className={`px-2 py-1 ${c.pill} rounded cursor-pointer`}>7D</span>
-                <span className={`px-2 py-1 ${c.cardText} cursor-pointer`}>1M</span>
-                <span className={`px-2 py-1 ${c.cardText} cursor-pointer`}>1Y</span>
+                {(["7d", "30d", "90d", "all"] as DashboardRangeKey[]).map(range => (
+                  <button
+                    key={range}
+                    onClick={() => setSelectedChartRange(range)}
+                    className={`px-2 py-1 rounded cursor-pointer border-none transition-colors ${selectedChartRange === range ? c.pill : `${c.cardText} bg-transparent`}`}
+                  >
+                    {range === "all" ? "ALL" : range.toUpperCase()}
+                  </button>
+                ))}
               </div>
             </div>
             <div className="h-full w-full -ml-4">
@@ -150,8 +288,10 @@ export default function Dashboard({ theme = "dark" }: { theme?: "dark" | "light"
                 <h3 className={`text-sm font-semibold ${c.title}`}>Recent Transactions</h3>
                 <span className={`text-xs ${c.breadcrumb}`}>Last {Math.min(5, transactions.length)}</span>
               </div>
-              {transactions.slice(0, 5).map((t: any, i: number) => (
-                <div key={i} className={`flex items-center gap-3 px-5 py-3 border-b last:border-0 ${c.header}`}>
+              {transactions.slice(0, 5).map((t: any, i: number) => {
+                const isIncome = isIncomeTransaction(t);
+                return (
+                <div key={t.id || i} className={`flex items-center gap-3 px-5 py-3 border-b last:border-0 ${c.header}`}>
                   <div className="w-8 h-8 rounded-lg bg-blue-600/10 flex items-center justify-center flex-shrink-0">
                     <span className="text-xs text-blue-400">{(t.merchant || t.category || "?")[0]}</span>
                   </div>
@@ -159,11 +299,30 @@ export default function Dashboard({ theme = "dark" }: { theme?: "dark" | "light"
                     <p className={`text-sm font-medium truncate ${c.title}`}>{t.merchant}</p>
                     <p className={`text-xs ${c.cardText}`}>{t.category} · {new Date(t.date).toLocaleDateString()}</p>
                   </div>
-                  <p className={`text-sm font-semibold ${t.category === "Income" ? "text-emerald-500" : "text-red-400"}`}>
-                    {t.category === "Income" ? "+" : "-"}${Math.abs(Number(t.amount)).toFixed(2)}
+                  <p className={`text-sm font-semibold ${isIncome ? "text-emerald-500" : "text-red-400"}`}>
+                    {isIncome ? "+" : "-"}${Math.abs(Number(t.amount)).toFixed(2)}
                   </p>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => openEditTransaction(t)}
+                      disabled={actionLoadingId === t.id}
+                      className={`p-1.5 rounded-md cursor-pointer border-none transition-colors ${isDark ? "bg-[#27272A] text-[#A1A1AA] hover:text-white" : "bg-gray-100 text-gray-500 hover:text-gray-900"}`}
+                      title="Edit transaction"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteTransaction(t)}
+                      disabled={actionLoadingId === t.id}
+                      className="p-1.5 rounded-md cursor-pointer border-none bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors disabled:opacity-50"
+                      title="Delete transaction"
+                    >
+                      {actionLoadingId === t.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
@@ -223,6 +382,95 @@ export default function Dashboard({ theme = "dark" }: { theme?: "dark" | "light"
                 <button type="submit" disabled={isAdding}
                   className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-all flex items-center justify-center disabled:opacity-50 cursor-pointer border-none">
                   {isAdding ? <Loader2 className="w-5 h-5 animate-spin" /> : "Save Entry"}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editingTransaction && editForm && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className={`${c.modal} border rounded-2xl w-full max-w-md relative overflow-hidden`}>
+            <div className={`flex items-center justify-between p-5 border-b ${c.modalHead}`}>
+              <h3 className={`text-lg font-semibold ${c.title}`}>Edit Transaction</h3>
+              <button onClick={() => { setEditingTransaction(null); setEditForm(null); }}
+                className={`${c.cardText} hover:${c.title} transition-colors bg-transparent border-none cursor-pointer`}>
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5">
+              <form onSubmit={handleEditTransaction} className="space-y-4 text-sm">
+                {transactionError && <p className="text-sm text-red-400">{transactionError}</p>}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={`font-medium ${c.modalLabel} mb-1.5 block`}>Type</label>
+                    <select
+                      value={editForm.type}
+                      onChange={e => setEditForm({ ...editForm, type: e.target.value as "income" | "expense", category: e.target.value === "income" ? "Income" : editForm.category })}
+                      className={`w-full px-3 py-2.5 border rounded-lg focus:border-blue-500 focus:outline-none transition-all appearance-none ${c.modalInput}`}
+                    >
+                      <option value="expense">Expense</option>
+                      <option value="income">Income</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className={`font-medium ${c.modalLabel} mb-1.5 block`}>Amount</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      required
+                      value={editForm.amount}
+                      onChange={e => setEditForm({ ...editForm, amount: e.target.value })}
+                      className={`w-full px-3 py-2.5 border rounded-lg focus:border-blue-500 focus:outline-none transition-all ${c.modalInput}`}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className={`font-medium ${c.modalLabel} mb-1.5 block`}>Merchant / Description</label>
+                  <input
+                    type="text"
+                    required
+                    value={editForm.merchant}
+                    onChange={e => setEditForm({ ...editForm, merchant: e.target.value })}
+                    className={`w-full px-3 py-2.5 border rounded-lg focus:border-blue-500 focus:outline-none transition-all ${c.modalInput}`}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={`font-medium ${c.modalLabel} mb-1.5 block`}>Date</label>
+                    <input
+                      type="date"
+                      value={editForm.date}
+                      onChange={e => setEditForm({ ...editForm, date: e.target.value })}
+                      className={`w-full px-3 py-2.5 border rounded-lg focus:border-blue-500 focus:outline-none transition-all ${c.modalInput} ${isDark ? "[color-scheme:dark]" : ""}`}
+                    />
+                  </div>
+                  <div>
+                    <label className={`font-medium ${c.modalLabel} mb-1.5 block`}>Category</label>
+                    <select
+                      value={editForm.category}
+                      onChange={e => setEditForm({ ...editForm, category: e.target.value })}
+                      className={`w-full px-3 py-2.5 border rounded-lg focus:border-blue-500 focus:outline-none transition-all appearance-none ${c.modalInput}`}
+                    >
+                      {["Housing","Food","Transport","Entertainment","Utilities","Shopping","Income","Healthcare","Uncategorized"].map(o =>
+                        <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className={`font-medium ${c.modalLabel} mb-1.5 block`}>Note</label>
+                  <input
+                    type="text"
+                    value={editForm.description}
+                    onChange={e => setEditForm({ ...editForm, description: e.target.value })}
+                    className={`w-full px-3 py-2.5 border rounded-lg focus:border-blue-500 focus:outline-none transition-all ${c.modalInput}`}
+                  />
+                </div>
+                <button type="submit" disabled={actionLoadingId === editingTransaction.id}
+                  className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-all flex items-center justify-center disabled:opacity-50 cursor-pointer border-none">
+                  {actionLoadingId === editingTransaction.id ? <Loader2 className="w-5 h-5 animate-spin" /> : "Save Changes"}
                 </button>
               </form>
             </div>

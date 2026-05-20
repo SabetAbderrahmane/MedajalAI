@@ -44,7 +44,11 @@ export default function Recommendations({ theme }: RecommendationsProps) {
     }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    window.addEventListener("medajal:transactions-changed", load);
+    return () => window.removeEventListener("medajal:transactions-changed", load);
+  }, []);
 
   const config = {
     critical: { icon: AlertCircle, color: "text-red-400", label: "Critical" },

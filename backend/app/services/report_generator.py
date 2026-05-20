@@ -16,92 +16,139 @@ def build_report_payload(user, period_start: date, period_end: date, summary: di
     }
 
 
+def _money(value) -> str:
+    if value is None:
+        return "N/A"
+    return f"${float(value):,.2f}"
+
+
+def _percent(value) -> str:
+    if value is None:
+        return "N/A"
+    return f"{float(value):.1f}%"
+
+
+def _table(rows, widths, styles):
+    from reportlab.platypus import Table, TableStyle
+
+    table = Table(rows, colWidths=widths, repeatRows=1)
+    table.setStyle(TableStyle(styles))
+    return table
+
+
 def generate_pdf_report(path: str, user, report: dict) -> str:
     try:
+        from reportlab.lib import colors
         from reportlab.lib.pagesizes import letter
-        from reportlab.pdfgen import canvas
-    except ModuleNotFoundError:
-        return generate_basic_pdf(path, user, report)
+        from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+        from reportlab.lib.units import inch
+        from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+    except ModuleNotFoundError as exc:
+        raise RuntimeError("ReportLab is required to generate PDF reports. Install the reportlab package and retry.") from exc
 
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    c = canvas.Canvas(path, pagesize=letter)
-    width, height = letter
-    y = height - 50
-    c.setFont("Helvetica-Bold", 16)
-    c.drawString(50, y, "Medajal AI Financial Report")
-    y -= 24
-    c.setFont("Helvetica", 10)
-    c.drawString(50, y, f"User: {user.full_name} ({user.email})")
-    y -= 16
-    c.drawString(50, y, f"Period: {report['period_start']} to {report['period_end']}")
-    y -= 28
-    c.setFont("Helvetica-Bold", 12)
-    c.drawString(50, y, "Summary")
-    y -= 18
-    c.setFont("Helvetica", 10)
-    for key, value in report["summary"].items():
-        c.drawString(60, y, f"{key.replace('_', ' ').title()}: {value}")
-        y -= 14
-    y -= 10
-    c.setFont("Helvetica-Bold", 12)
-    c.drawString(50, y, "Top Categories")
-    y -= 18
-    c.setFont("Helvetica", 10)
-    for item in report.get("category_breakdown", [])[:5]:
-        c.drawString(60, y, f"{item.get('category')}: ${item.get('amount', 0):.2f} ({item.get('percent', 0):.1f}%)")
-        y -= 14
-    y -= 10
-    c.setFont("Helvetica-Bold", 12)
-    c.drawString(50, y, "Recommendations")
-    y -= 18
-    c.setFont("Helvetica", 10)
-    for item in report.get("recommendations", [])[:5]:
-        c.drawString(60, y, f"- {item.get('title')}: {item.get('severity')}")
-        y -= 14
-    y -= 10
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+
+    styles = getSampleStyleSheet()
+    title = styles["Title"]
+    heading = styles["Heading2"]
+    body = styles["BodyText"]
+    small = ParagraphStyle("SmallTableText", parent=styles["BodyText"], fontSize=8, leading=10)
+
+    table_style = [
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E5E7EB")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#111827")),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#D1D5DB")),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F9FAFB")]),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ]
+
+    story = [
+        Paragraph("Medajal AI Financial Report", title),
+        Spacer(1, 0.12 * inch),
+        Paragraph(f"User: {getattr(user, 'full_name', '') or 'N/A'} ({getattr(user, 'email', '') or 'N/A'})", body),
+        Paragraph(f"Report Period: {report['period_start']} to {report['period_end']}", body),
+        Paragraph(f"Generated: {report.get('generated_at')}", body),
+        Spacer(1, 0.18 * inch),
+        Paragraph("Summary", heading),
+    ]
+
+    summary = report.get("summary") or {}
+    story.append(_table(
+        [
+            ["Metric", "Value"],
+            ["Total Income", _money(summary.get("total_income"))],
+            ["Total Expenses", _money(summary.get("total_expenses"))],
+            ["Balance", _money(summary.get("balance"))],
+            ["Savings Rate", _percent(summary.get("savings_rate"))],
+        ],
+        [2.5 * inch, 2.0 * inch],
+        table_style,
+    ))
+
+    story.extend([Spacer(1, 0.18 * inch), Paragraph("Category Breakdown", heading)])
+    category_rows = [["Category", "Amount", "Share"]]
+    for item in (report.get("category_breakdown") or []):
+        category_rows.append([item.get("category") or item.get("name") or "Uncategorized", _money(item.get("amount") or item.get("value")), _percent(item.get("percent"))])
+    if len(category_rows) == 1:
+        category_rows.append(["No expenses in this period", "$0.00", "0.0%"])
+    story.append(_table(category_rows, [2.4 * inch, 1.5 * inch, 1.2 * inch], table_style))
+
+    story.extend([Spacer(1, 0.18 * inch), Paragraph("Budget Performance", heading)])
+    budget_rows = [["Category", "Limit", "Spent", "Remaining", "Used", "Period"]]
+    for item in (report.get("budget_performance") or []):
+        period = f"{item.get('period_start') or ''} to {item.get('period_end') or ''}".strip()
+        budget_rows.append([
+            item.get("category") or "Budget",
+            _money(item.get("limit_amount") or item.get("limitAmount") or item.get("amount")),
+            _money(item.get("spent")),
+            _money(item.get("remaining")),
+            _percent(item.get("usage_percent") or item.get("usagePercent")),
+            period or item.get("period") or "N/A",
+        ])
+    if len(budget_rows) == 1:
+        budget_rows.append(["No budgets configured", "N/A", "N/A", "N/A", "N/A", "N/A"])
+    story.append(_table(budget_rows, [1.1 * inch, 0.9 * inch, 0.9 * inch, 0.9 * inch, 0.75 * inch, 1.55 * inch], table_style))
+
+    story.extend([Spacer(1, 0.18 * inch), Paragraph("Recommendations", heading)])
+    rec_rows = [["Title", "Severity", "Recommendation"]]
+    for item in (report.get("recommendations") or [])[:12]:
+        rec_rows.append([
+            Paragraph(str(item.get("title") or "Recommendation"), small),
+            item.get("severity") or "info",
+            Paragraph(str(item.get("message") or ""), small),
+        ])
+    if len(rec_rows) == 1:
+        rec_rows.append(["No recommendations", "info", "No major budget, savings, debt, or bill risks were detected."])
+    story.append(_table(rec_rows, [1.6 * inch, 0.8 * inch, 3.6 * inch], table_style))
+
     forecast = report.get("forecast") or {}
-    c.drawString(50, y, f"Forecast: {forecast.get('message', 'No forecast available')}")
-    y -= 30
-    c.setFont("Helvetica-Oblique", 9)
-    c.drawString(50, y, "Limitation: This report is educational and not professional financial advice.")
-    c.save()
-    return path
+    story.extend([Spacer(1, 0.18 * inch), Paragraph("Forecast", heading)])
+    story.append(_table(
+        [
+            ["Field", "Value"],
+            ["Model Type", forecast.get("model_type") or "N/A"],
+            ["Predicted Expense", _money(forecast.get("predicted_expense") or forecast.get("predictedExpense"))],
+            ["Trend", forecast.get("trend_direction") or "N/A"],
+            ["Uncertainty Note", Paragraph(str(forecast.get("uncertainty_note") or "Forecasts are estimates and should be reviewed alongside current records."), small)],
+        ],
+        [1.5 * inch, 4.5 * inch],
+        table_style,
+    ))
 
+    story.extend([
+        Spacer(1, 0.22 * inch),
+        Paragraph("Limitation Note", heading),
+        Paragraph("This report is educational decision support for the Medajal AI thesis demo. It is not professional financial advice, and forecasts depend on transaction completeness, category quality, and enough historical data.", body),
+    ])
 
-def _pdf_escape(text: str) -> str:
-    return str(text).replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
-
-
-def generate_basic_pdf(path: str, user, report: dict) -> str:
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    lines = [
-        "Medajal AI Financial Report",
-        f"User: {user.full_name} ({user.email})",
-        f"Period: {report['period_start']} to {report['period_end']}",
-        f"Income: {report['summary'].get('total_income')}",
-        f"Expenses: {report['summary'].get('total_expenses')}",
-        f"Balance: {report['summary'].get('balance')}",
-        f"Savings Rate: {report['summary'].get('savings_rate')}%",
-        "Limitation: This report is educational and not professional financial advice.",
-    ]
-    stream = "BT /F1 12 Tf 50 750 Td " + " T* ".join(f"({_pdf_escape(line)}) Tj" for line in lines) + " ET"
-    objects = [
-        "<< /Type /Catalog /Pages 2 0 R >>",
-        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-        f"<< /Length {len(stream.encode('latin-1', 'replace'))} >>\nstream\n{stream}\nendstream",
-    ]
-    pdf = "%PDF-1.4\n"
-    offsets = [0]
-    for i, obj in enumerate(objects, start=1):
-        offsets.append(len(pdf.encode("latin-1")))
-        pdf += f"{i} 0 obj\n{obj}\nendobj\n"
-    xref = len(pdf.encode("latin-1"))
-    pdf += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n"
-    for offset in offsets[1:]:
-        pdf += f"{offset:010d} 00000 n \n"
-    pdf += f"trailer << /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"
-    with open(path, "wb") as handle:
-        handle.write(pdf.encode("latin-1", "replace"))
+    doc = SimpleDocTemplate(path, pagesize=letter, rightMargin=36, leftMargin=36, topMargin=36, bottomMargin=36, pageCompression=0)
+    doc.build(story)
     return path

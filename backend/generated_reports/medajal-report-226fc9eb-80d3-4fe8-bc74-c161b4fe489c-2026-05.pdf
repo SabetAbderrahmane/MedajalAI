@@ -1,31 +1,532 @@
 %PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document (opensource)
 1 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
+<<
+/F1 2 0 R /F2 3 0 R
+>>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
 endobj
 4 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+<<
+/Contents 9 0 R /MediaBox [ 0 0 612 792 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
 endobj
 5 0 obj
-<< /Length 330 >>
+<<
+/Contents 10 0 R /MediaBox [ 0 0 612 792 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+6 0 obj
+<<
+/PageMode /UseNone /Pages 8 0 R /Type /Catalog
+>>
+endobj
+7 0 obj
+<<
+/Author (\(anonymous\)) /CreationDate (D:20260520092138+08'00') /Creator (\(unspecified\)) /Keywords () /ModDate (D:20260520092138+08'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (\(unspecified\)) /Title (\(anonymous\)) /Trapped /False
+>>
+endobj
+8 0 obj
+<<
+/Count 2 /Kids [ 4 0 R 5 0 R ] /Type /Pages
+>>
+endobj
+9 0 obj
+<<
+/Length 6387
+>>
 stream
-BT /F1 12 Tf 50 750 Td (Medajal AI Financial Report) Tj T* (User: Demo User \(demo@medajal.ai\)) Tj T* (Period: 2026-05-01 to 2026-05-31) Tj T* (Income: 3200.0) Tj T* (Expenses: 2719.99) Tj T* (Balance: 480.01) Tj T* (Savings Rate: 15.0%) Tj T* (Limitation: This report is educational and not professional financial advice.) Tj ET
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+1 0 0 1 42 728 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 18 Tf 22 TL 146.469 0 Td (Medajal AI Financial Report) Tj T* -146.469 0 Td ET
+Q
+Q
+q
+1 0 0 1 42 713.36 cm
+Q
+q
+1 0 0 1 42 695.36 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 10 Tf 12 TL (User: Demo User \(demo@medajal.ai\)) Tj T* ET
+Q
+Q
+q
+1 0 0 1 42 677.36 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 10 Tf 12 TL (Report Period: 2026-05-01 to 2026-05-31) Tj T* ET
+Q
+Q
+q
+1 0 0 1 42 659.36 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 10 Tf 12 TL (Generated: 2026-05-20) Tj T* ET
+Q
+Q
+q
+1 0 0 1 42 646.4 cm
+Q
+q
+1 0 0 1 42 616.4 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 14 Tf 18 TL (Summary) Tj T* ET
+Q
+Q
+q
+1 0 0 1 144 500.4 cm
+q
+.898039 .905882 .921569 rg
+n 0 110 324 -22 re f*
+1 1 1 rg
+n 0 88 324 -22 re f*
+.976471 .980392 .984314 rg
+n 0 66 324 -22 re f*
+1 1 1 rg
+n 0 44 324 -22 re f*
+.976471 .980392 .984314 rg
+n 0 22 324 -22 re f*
+.066667 .094118 .152941 rg
+BT /F2 8 Tf 12 TL ET
+BT 1 0 0 1 6 97 Tm (Metric) Tj T* ET
+BT 1 0 0 1 186 97 Tm (Value) Tj T* ET
+0 0 0 rg
+BT /F1 8 Tf 12 TL ET
+BT 1 0 0 1 6 75 Tm (Total Income) Tj T* ET
+BT 1 0 0 1 186 75 Tm ($3,200.00) Tj T* ET
+BT 1 0 0 1 6 53 Tm (Total Expenses) Tj T* ET
+BT 1 0 0 1 186 53 Tm ($2,719.99) Tj T* ET
+BT 1 0 0 1 6 31 Tm (Balance) Tj T* ET
+BT 1 0 0 1 186 31 Tm ($480.01) Tj T* ET
+BT 1 0 0 1 6 9 Tm (Savings Rate) Tj T* ET
+BT 1 0 0 1 186 9 Tm (15.0%) Tj T* ET
+q
+1 J
+1 j
+.819608 .835294 .858824 RG
+.25 w
+n 0 110 m 324 110 l S
+n 0 0 m 324 0 l S
+n 0 0 m 0 110 l S
+n 324 0 m 324 110 l S
+n 0 88 m 324 88 l S
+n 0 66 m 324 66 l S
+n 0 44 m 324 44 l S
+n 0 22 m 324 22 l S
+n 180 0 m 180 110 l S
+Q
+Q
+Q
+q
+1 0 0 1 42 487.44 cm
+Q
+q
+1 0 0 1 42 457.44 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 14 Tf 18 TL (Category Breakdown) Tj T* ET
+Q
+Q
+q
+1 0 0 1 122.4 319.44 cm
+q
+.898039 .905882 .921569 rg
+n 0 132 367.2 -22 re f*
+1 1 1 rg
+n 0 110 367.2 -22 re f*
+.976471 .980392 .984314 rg
+n 0 88 367.2 -22 re f*
+1 1 1 rg
+n 0 66 367.2 -22 re f*
+.976471 .980392 .984314 rg
+n 0 44 367.2 -22 re f*
+1 1 1 rg
+n 0 22 367.2 -22 re f*
+.066667 .094118 .152941 rg
+BT /F2 8 Tf 12 TL ET
+BT 1 0 0 1 6 119 Tm (Category) Tj T* ET
+BT 1 0 0 1 178.8 119 Tm (Amount) Tj T* ET
+BT 1 0 0 1 286.8 119 Tm (Share) Tj T* ET
+0 0 0 rg
+BT /F1 8 Tf 12 TL ET
+BT 1 0 0 1 6 97 Tm (Food) Tj T* ET
+BT 1 0 0 1 178.8 97 Tm ($924.44) Tj T* ET
+BT 1 0 0 1 286.8 97 Tm (34.0%) Tj T* ET
+BT 1 0 0 1 6 75 Tm (Shopping) Tj T* ET
+BT 1 0 0 1 178.8 75 Tm ($675.56) Tj T* ET
+BT 1 0 0 1 286.8 75 Tm (24.8%) Tj T* ET
+BT 1 0 0 1 6 53 Tm (Transport) Tj T* ET
+BT 1 0 0 1 178.8 53 Tm ($462.22) Tj T* ET
+BT 1 0 0 1 286.8 53 Tm (17.0%) Tj T* ET
+BT 1 0 0 1 6 31 Tm (Utilities) Tj T* ET
+BT 1 0 0 1 178.8 31 Tm ($373.33) Tj T* ET
+BT 1 0 0 1 286.8 31 Tm (13.7%) Tj T* ET
+BT 1 0 0 1 6 9 Tm (Entertainment) Tj T* ET
+BT 1 0 0 1 178.8 9 Tm ($284.44) Tj T* ET
+BT 1 0 0 1 286.8 9 Tm (10.5%) Tj T* ET
+q
+1 J
+1 j
+.819608 .835294 .858824 RG
+.25 w
+n 0 132 m 367.2 132 l S
+n 0 0 m 367.2 0 l S
+n 0 0 m 0 132 l S
+n 367.2 0 m 367.2 132 l S
+n 0 110 m 367.2 110 l S
+n 0 88 m 367.2 88 l S
+n 0 66 m 367.2 66 l S
+n 0 44 m 367.2 44 l S
+n 0 22 m 367.2 22 l S
+n 172.8 0 m 172.8 132 l S
+n 280.8 0 m 280.8 132 l S
+Q
+Q
+Q
+q
+1 0 0 1 42 306.48 cm
+Q
+q
+1 0 0 1 42 276.48 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 14 Tf 18 TL (Budget Performance) Tj T* ET
+Q
+Q
+q
+1 0 0 1 86.4 182.48 cm
+q
+.898039 .905882 .921569 rg
+n 0 88 439.2 -22 re f*
+1 1 1 rg
+n 0 66 439.2 -22 re f*
+.976471 .980392 .984314 rg
+n 0 44 439.2 -22 re f*
+1 1 1 rg
+n 0 22 439.2 -22 re f*
+.066667 .094118 .152941 rg
+BT /F2 8 Tf 12 TL ET
+BT 1 0 0 1 6 75 Tm (Category) Tj T* ET
+BT 1 0 0 1 85.2 75 Tm (Limit) Tj T* ET
+BT 1 0 0 1 150 75 Tm (Spent) Tj T* ET
+BT 1 0 0 1 214.8 75 Tm (Remaining) Tj T* ET
+BT 1 0 0 1 279.6 75 Tm (Used) Tj T* ET
+BT 1 0 0 1 333.6 75 Tm (Period) Tj T* ET
+0 0 0 rg
+BT /F1 8 Tf 12 TL ET
+BT 1 0 0 1 6 53 Tm (Food) Tj T* ET
+BT 1 0 0 1 85.2 53 Tm ($620.00) Tj T* ET
+BT 1 0 0 1 150 53 Tm ($924.44) Tj T* ET
+BT 1 0 0 1 214.8 53 Tm ($0.00) Tj T* ET
+BT 1 0 0 1 279.6 53 Tm (149.1%) Tj T* ET
+BT 1 0 0 1 333.6 53 Tm (2026-05-01 to 2026-05-31) Tj T* ET
+BT 1 0 0 1 6 31 Tm (Shopping) Tj T* ET
+BT 1 0 0 1 85.2 31 Tm ($350.00) Tj T* ET
+BT 1 0 0 1 150 31 Tm ($675.56) Tj T* ET
+BT 1 0 0 1 214.8 31 Tm ($0.00) Tj T* ET
+BT 1 0 0 1 279.6 31 Tm (193.0%) Tj T* ET
+BT 1 0 0 1 333.6 31 Tm (2026-05-01 to 2026-05-31) Tj T* ET
+BT 1 0 0 1 6 9 Tm (Transport) Tj T* ET
+BT 1 0 0 1 85.2 9 Tm ($300.00) Tj T* ET
+BT 1 0 0 1 150 9 Tm ($462.22) Tj T* ET
+BT 1 0 0 1 214.8 9 Tm ($0.00) Tj T* ET
+BT 1 0 0 1 279.6 9 Tm (154.1%) Tj T* ET
+BT 1 0 0 1 333.6 9 Tm (2026-05-01 to 2026-05-31) Tj T* ET
+q
+1 J
+1 j
+.819608 .835294 .858824 RG
+.25 w
+n 0 88 m 439.2 88 l S
+n 0 0 m 439.2 0 l S
+n 0 0 m 0 88 l S
+n 439.2 0 m 439.2 88 l S
+n 0 66 m 439.2 66 l S
+n 0 44 m 439.2 44 l S
+n 0 22 m 439.2 22 l S
+n 79.2 0 m 79.2 88 l S
+n 144 0 m 144 88 l S
+n 208.8 0 m 208.8 88 l S
+n 273.6 0 m 273.6 88 l S
+n 327.6 0 m 327.6 88 l S
+Q
+Q
+Q
+q
+1 0 0 1 42 169.52 cm
+Q
+q
+1 0 0 1 42 139.52 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 14 Tf 18 TL (Recommendations) Tj T* ET
+Q
+Q
+q
+1 0 0 1 90 45.52 cm
+q
+.898039 .905882 .921569 rg
+n 0 88 432 -22 re f*
+1 1 1 rg
+n 0 66 432 -22 re f*
+.976471 .980392 .984314 rg
+n 0 44 432 -22 re f*
+1 1 1 rg
+n 0 22 432 -22 re f*
+.066667 .094118 .152941 rg
+BT /F2 8 Tf 12 TL ET
+BT 1 0 0 1 6 75 Tm (Title) Tj T* ET
+BT 1 0 0 1 121.2 75 Tm (Severity) Tj T* ET
+BT 1 0 0 1 178.8 75 Tm (Recommendation) Tj T* ET
+0 0 0 rg
+BT /F1 8 Tf 12 TL ET
+q
+1 0 0 1 6 51 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (Food budget exceeded) Tj T* ET
+Q
+Q
+BT 1 0 0 1 121.2 53 Tm (critical) Tj T* ET
+q
+1 0 0 1 178.8 51 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (You have used 149% of your Food budget.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 29 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (Shopping budget exceeded) Tj T* ET
+Q
+Q
+BT 1 0 0 1 121.2 31 Tm (critical) Tj T* ET
+q
+1 0 0 1 178.8 29 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (You have used 193% of your Shopping budget.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 7 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (Transport budget exceeded) Tj T* ET
+Q
+Q
+BT 1 0 0 1 121.2 9 Tm (critical) Tj T* ET
+q
+1 0 0 1 178.8 7 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (You have used 154% of your Transport budget.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.819608 .835294 .858824 RG
+.25 w
+n 0 88 m 432 88 l S
+n 0 0 m 0 88 l S
+n 432 0 m 432 88 l S
+n 0 0 m 432 0 l S
+n 0 66 m 432 66 l S
+n 0 44 m 432 44 l S
+n 0 22 m 432 22 l S
+n 115.2 0 m 115.2 88 l S
+n 172.8 0 m 172.8 88 l S
+Q
+Q
+Q
+ 
+endstream
+endobj
+10 0 obj
+<<
+/Length 2624
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+1 0 0 1 90 706 cm
+q
+.898039 .905882 .921569 rg
+n 0 44 432 -22 re f*
+1 1 1 rg
+n 0 22 432 -22 re f*
+.066667 .094118 .152941 rg
+BT /F2 8 Tf 12 TL ET
+BT 1 0 0 1 6 31 Tm (Title) Tj T* ET
+BT 1 0 0 1 121.2 31 Tm (Severity) Tj T* ET
+BT 1 0 0 1 178.8 31 Tm (Recommendation) Tj T* ET
+0 0 0 rg
+BT /F1 8 Tf 12 TL ET
+q
+1 0 0 1 6 7 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (Internet is due soon) Tj T* ET
+Q
+Q
+BT 1 0 0 1 121.2 9 Tm (info) Tj T* ET
+q
+1 0 0 1 178.8 7 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (Internet is due in 3 days.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.819608 .835294 .858824 RG
+.25 w
+n 0 44 m 432 44 l S
+n 0 22 m 0 44 l S
+n 0 0 m 0 22 l S
+n 432 22 m 432 44 l S
+n 432 0 m 432 22 l S
+n 0 0 m 432 0 l S
+n 0 22 m 432 22 l S
+n 115.2 22 m 115.2 44 l S
+n 172.8 22 m 172.8 44 l S
+n 115.2 0 m 115.2 22 l S
+n 172.8 0 m 172.8 22 l S
+Q
+Q
+Q
+q
+1 0 0 1 42 693.04 cm
+Q
+q
+1 0 0 1 42 663.04 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 14 Tf 18 TL (Forecast) Tj T* ET
+Q
+Q
+q
+1 0 0 1 90 539.04 cm
+q
+.898039 .905882 .921569 rg
+n 0 118 432 -22 re f*
+1 1 1 rg
+n 0 96 432 -22 re f*
+.976471 .980392 .984314 rg
+n 0 74 432 -22 re f*
+1 1 1 rg
+n 0 52 432 -22 re f*
+.976471 .980392 .984314 rg
+n 0 30 432 -30 re f*
+.066667 .094118 .152941 rg
+BT /F2 8 Tf 12 TL ET
+BT 1 0 0 1 6 105 Tm (Field) Tj T* ET
+BT 1 0 0 1 114 105 Tm (Value) Tj T* ET
+0 0 0 rg
+BT /F1 8 Tf 12 TL ET
+BT 1 0 0 1 6 83 Tm (Model Type) Tj T* ET
+BT 1 0 0 1 114 83 Tm (hybrid_pretrained_calendar_aware_forecast) Tj T* ET
+BT 1 0 0 1 6 61 Tm (Predicted Expense) Tj T* ET
+BT 1 0 0 1 114 61 Tm ($2,902.47) Tj T* ET
+BT 1 0 0 1 6 39 Tm (Trend) Tj T* ET
+BT 1 0 0 1 114 39 Tm (increasing) Tj T* ET
+BT 1 0 0 1 6 17 Tm (Uncertainty Note) Tj T* ET
+q
+1 0 0 1 114 5 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 12 Tm /F1 8 Tf 10 TL (Hybrid forecast combines deterministic recurring expenses, variable spending history,) Tj T* (calendar seasonality, and a lightweight pretrained model when enough history exists.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.819608 .835294 .858824 RG
+.25 w
+n 0 118 m 432 118 l S
+n 0 0 m 432 0 l S
+n 0 0 m 0 118 l S
+n 432 0 m 432 118 l S
+n 0 96 m 432 96 l S
+n 0 74 m 432 74 l S
+n 0 52 m 432 52 l S
+n 0 30 m 432 30 l S
+n 108 0 m 108 118 l S
+Q
+Q
+Q
+q
+1 0 0 1 42 523.2 cm
+Q
+q
+1 0 0 1 42 493.2 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 14 Tf 18 TL (Limitation Note) Tj T* ET
+Q
+Q
+q
+1 0 0 1 42 463.2 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 14 Tm /F1 10 Tf 12 TL (This report is educational decision support for the Medajal AI thesis demo. It is not professional financial advice, and) Tj T* (forecasts depend on transaction completeness, category quality, and enough historical data.) Tj T* ET
+Q
+Q
+ 
 endstream
 endobj
 xref
-0 6
+0 11
 0000000000 65535 f 
-0000000009 00000 n 
-0000000058 00000 n 
-0000000115 00000 n 
-0000000241 00000 n 
-0000000311 00000 n 
-trailer << /Size 6 /Root 1 0 R >>
+0000000061 00000 n 
+0000000102 00000 n 
+0000000209 00000 n 
+0000000321 00000 n 
+0000000514 00000 n 
+0000000708 00000 n 
+0000000776 00000 n 
+0000001056 00000 n 
+0000001121 00000 n 
+0000007559 00000 n 
+trailer
+<<
+/ID 
+[<51f7f125860324a57943b0765d755734><51f7f125860324a57943b0765d755734>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 7 0 R
+/Root 6 0 R
+/Size 11
+>>
 startxref
-692
+10235
 %%EOF
