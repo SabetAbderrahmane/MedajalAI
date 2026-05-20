@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "frontend": "vite --host 127.0.0.1",
-    "backend": "cd backend && uvicorn app.main:app --reload --host 127.0.0.1 --port 8000",
+    "backend": "cd ../backend && uvicorn app.main:app --reload --host 127.0.0.1 --port 8000",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
@@ -29,6 +29,7 @@
     "vite": "^6.2.3"
   },
   "devDependencies": {
+    "@types/node": "^25.9.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "autoprefixer": "^10.4.21",

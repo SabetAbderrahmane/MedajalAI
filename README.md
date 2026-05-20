@@ -17,9 +17,10 @@ python scripts/seed_demo.py
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Start the frontend from the repository root:
+Start the frontend:
 
 ```bash
+cd frontend
 npm install
 npm run frontend
 ```
